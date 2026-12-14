@@ -302,9 +302,37 @@ function getPreviewTextStyle(traceMode: TraceMode, isFront: boolean): CSSPropert
     return { color: "#CCCCCC" };
   }
   if (traceMode === "outline") {
-    return { color: "transparent", WebkitTextStroke: isFront ? "1.2px #999999" : "1px #999999" };
+    return {
+      color: "transparent",
+      WebkitTextStroke: isFront ? "1.3px #777777" : "1.1px #777777",
+      fontWeight: 900,
+    };
   }
   return { color: isFront ? "#111111" : "#555555" };
+}
+
+function getOutlinePrintFontSize(nameLen: number, isFront: boolean, isPortrait: boolean): number {
+  if (isPortrait) {
+    if (isFront) {
+      if (nameLen >= 9) return 68;
+      if (nameLen >= 6) return 80;
+      return 96;
+    } else {
+      if (nameLen >= 9) return 48;
+      if (nameLen >= 6) return 58;
+      return 68;
+    }
+  } else {
+    if (isFront) {
+      if (nameLen >= 9) return 48;
+      if (nameLen >= 6) return 56;
+      return 68;
+    } else {
+      if (nameLen >= 9) return 38;
+      if (nameLen >= 6) return 44;
+      return 52;
+    }
+  }
 }
 
 function getPrintTextCss(traceMode: TraceMode, isFront: boolean, isPortrait: boolean): string {
@@ -312,8 +340,8 @@ function getPrintTextCss(traceMode: TraceMode, isFront: boolean, isPortrait: boo
     return "color:#CCCCCC;";
   }
   if (traceMode === "outline") {
-    const stroke = isPortrait ? (isFront ? "1.8px" : "1.4px") : (isFront ? "1.5px" : "1.2px");
-    return `color:transparent;-webkit-text-stroke:${stroke} #999999;`;
+    const stroke = isPortrait ? (isFront ? "2.2px" : "1.8px") : (isFront ? "1.8px" : "1.5px");
+    return `color:transparent;-webkit-text-stroke:${stroke} #777777;`;
   }
   return isFront ? "color:#111111;" : "color:#333333;";
 }
@@ -350,12 +378,12 @@ function ScreenCard({ entry, fontCss, onReshuffle, onPrint, orientation, traceMo
           <div className="flex items-center justify-center bg-white w-52 h-20" style={{ transform: "rotate(180deg)" }}>
             <div className="flex flex-col items-center gap-0.5">
               {entry.emoji && <span style={{ fontSize: 16 }}>{entry.emoji}</span>}
-              <span style={{ fontSize: 20, fontWeight: 900, ...frontTextStyle }}>{entry.name}</span>
+              <span style={{ fontSize: traceMode === "outline" ? 28 : 20, fontWeight: 900, ...frontTextStyle }}>{entry.name}</span>
             </div>
           </div>
           <div className="flex items-center gap-1 w-52"><div className="flex-1 border-t border-dashed border-gray-300"/><span className="text-[8px] text-gray-300">위쪽 접기</span></div>
           <div className="flex items-center justify-center bg-[#FAFAFA] w-52 h-20">
-            <span style={{ fontSize: 18, fontWeight: 700, ...backTextStyle }}>{entry.name}</span>
+            <span style={{ fontSize: traceMode === "outline" ? 24 : 18, fontWeight: traceMode === "outline" ? 900 : 700, ...backTextStyle }}>{entry.name}</span>
           </div>
           <div className="flex items-center gap-1 w-52"><div className="flex-1 border-t border-dashed border-gray-300"/><span className="text-[8px] text-gray-300">아래 접기</span></div>
           <div className="flex items-center justify-center bg-[#F5F5F5] w-52 h-6">
@@ -368,7 +396,7 @@ function ScreenCard({ entry, fontCss, onReshuffle, onPrint, orientation, traceMo
           <div className="flex items-center justify-center bg-white flex-shrink-0 h-20 w-36" style={{ transform: "rotate(180deg)" }}>
             <div className="flex flex-col items-center gap-0.5">
               {entry.emoji && <span style={{ fontSize: 14 }}>{entry.emoji}</span>}
-              <span style={{ fontSize: 18, fontWeight: 900, ...frontTextStyle }}>{entry.name}</span>
+              <span style={{ fontSize: traceMode === "outline" ? 24 : 18, fontWeight: 900, ...frontTextStyle }}>{entry.name}</span>
             </div>
           </div>
           <div className="flex flex-col h-20 items-center justify-center flex-shrink-0 w-5">
@@ -376,7 +404,7 @@ function ScreenCard({ entry, fontCss, onReshuffle, onPrint, orientation, traceMo
             <span className="text-[7px] text-gray-300" style={{ writingMode: "vertical-rl" }}>위쪽</span>
           </div>
           <div className="flex items-center justify-center bg-[#FAFAFA] flex-shrink-0 h-20 w-36">
-            <span style={{ fontSize: 16, fontWeight: 700, ...backTextStyle }}>{entry.name}</span>
+            <span style={{ fontSize: traceMode === "outline" ? 21 : 16, fontWeight: traceMode === "outline" ? 900 : 700, ...backTextStyle }}>{entry.name}</span>
           </div>
           <div className="flex flex-col h-20 items-center justify-center flex-shrink-0 w-5">
             <div className="h-full border-l border-dashed border-gray-300"/>
@@ -398,12 +426,15 @@ function buildPortraitHTML(entry: NameEntry, fontCss: string, traceMode: TraceMo
   const safeName = escapeHtml(entry.name);
   const frontCss = getPrintTextCss(traceMode, true, true);
   const backCss = getPrintTextCss(traceMode, false, true);
+  const frontSize = traceMode === "outline" ? getOutlinePrintFontSize(entry.name.length, true, true) : 68;
+  const backSize = traceMode === "outline" ? getOutlinePrintFontSize(entry.name.length, false, true) : 44;
+  const backWeight = traceMode === "outline" ? 900 : 700;
   return `
     <div style="width:190mm;page-break-after:always;break-after:page;font-family:${fontCss};">
       <div style="width:190mm;height:120mm;box-sizing:border-box;display:flex;flex-direction:column;
         align-items:center;justify-content:center;gap:10px;transform:rotate(180deg);">
         ${emojiBlock}
-        <div style="font-size:68px;font-weight:900;${frontCss}letter-spacing:0.06em;
+        <div style="font-size:${frontSize}px;font-weight:900;${frontCss}letter-spacing:0.06em;
           line-height:1.1;text-align:center;word-break:keep-all;">${safeName}</div>
       </div>
       <div style="width:190mm;height:0;border-top:1.5px dashed #AAAAAA;position:relative;">
@@ -411,7 +442,7 @@ function buildPortraitHTML(entry: NameEntry, fontCss: string, traceMode: TraceMo
       </div>
       <div style="width:190mm;height:120mm;box-sizing:border-box;display:flex;
         align-items:center;justify-content:center;">
-        <div style="font-size:44px;font-weight:700;${backCss}letter-spacing:0.06em;text-align:center;">
+        <div style="font-size:${backSize}px;font-weight:${backWeight};${backCss}letter-spacing:0.06em;text-align:center;word-break:keep-all;">
           ${safeName}</div>
       </div>
       <div style="width:190mm;height:0;border-top:1.5px dashed #AAAAAA;position:relative;">
@@ -430,6 +461,9 @@ function buildLandscapeHTML(entry: NameEntry, fontCss: string, traceMode: TraceM
   const safeName = escapeHtml(entry.name);
   const frontCss = getPrintTextCss(traceMode, true, false);
   const backCss = getPrintTextCss(traceMode, false, false);
+  const frontSize = traceMode === "outline" ? getOutlinePrintFontSize(entry.name.length, true, false) : 48;
+  const backSize = traceMode === "outline" ? getOutlinePrintFontSize(entry.name.length, false, false) : 36;
+  const backWeight = traceMode === "outline" ? 900 : 700;
   return `
     <div style="
       display:inline-flex;flex-direction:column;
@@ -441,7 +475,7 @@ function buildLandscapeHTML(entry: NameEntry, fontCss: string, traceMode: TraceM
         display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
         transform:rotate(180deg);">
         ${emojiBlock}
-        <div style="font-size:48px;font-weight:900;${frontCss}letter-spacing:0.06em;
+        <div style="font-size:${frontSize}px;font-weight:900;${frontCss}letter-spacing:0.06em;
           line-height:1.1;text-align:center;word-break:keep-all;">${safeName}</div>
       </div>
       <div style="width:130mm;height:0;border-top:1.5px dashed #AAAAAA;position:relative;">
@@ -449,7 +483,7 @@ function buildLandscapeHTML(entry: NameEntry, fontCss: string, traceMode: TraceM
       </div>
       <div style="width:130mm;height:80mm;box-sizing:border-box;
         display:flex;align-items:center;justify-content:center;">
-        <div style="font-size:36px;font-weight:700;${backCss}letter-spacing:0.06em;text-align:center;">
+        <div style="font-size:${backSize}px;font-weight:${backWeight};${backCss}letter-spacing:0.06em;text-align:center;word-break:keep-all;">
           ${safeName}</div>
       </div>
       <div style="width:130mm;height:0;border-top:1.5px dashed #AAAAAA;position:relative;">
