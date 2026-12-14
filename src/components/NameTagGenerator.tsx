@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, type CSSProperties } from "react";
 import { useAuth } from "@/context/AuthContext";
 import GateBanner from "@/components/GateBanner";
 
@@ -27,8 +27,24 @@ const EMOJI_SETS = [
 ];
 
 type EmojiMode = "none" | "smile" | "set" | "random";
+type TraceMode = "normal" | "light" | "outline";
 
 interface NameEntry { id: string; name: string; emoji: string; }
+
+const TRACE_OPTIONS: { id: TraceMode; label: string; desc: string }[] = [
+  { id: "normal",  label: "일반 (진하게)",         desc: "기본 진한 검정 글자로 인쇄합니다." },
+  { id: "light",   label: "✏️ 따라 쓰기 (연하게)", desc: "초급 학습자가 연필·사인펜으로 이름을 직접 따라 써볼 수 있도록 연한 회색으로 인쇄합니다." },
+  { id: "outline", label: "⬜ 속빈 글자",          desc: "글자 테두리만 인쇄되어 이름 따라 쓰기나 색칠 활동에 활용할 수 있습니다." },
+];
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 const PRESET = ["김준호","이서준","박지우","최민준","정하윤","강서연","조서준","윤예린","임지호","한수아"];
 
@@ -54,6 +70,7 @@ export default function NameTagGenerator({ preloadedStudents = [], preloadedLabe
   const [activeSet,  setActiveSet]  = useState("spring");
   const [showPreview,setShowPreview]= useState(false);
   const [orientation, setOrientation] = useState<Orientation>("portrait");
+  const [traceMode,  setTraceMode]  = useState<TraceMode>("normal");
 
   // 반에서 명단 불러오기
   useEffect(() => {
@@ -173,6 +190,33 @@ export default function NameTagGenerator({ preloadedStudents = [], preloadedLabe
             )}
           </div>
 
+          {/* 글자 표시 (초급 따라 쓰기 옵션) */}
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <p className="text-xs font-semibold text-[#4A4A4A]">글자 표시 (초급 따라 쓰기)</p>
+              <span className="text-[10px] bg-[#E8F5E9] text-[#1B4332] px-2 py-0.5 rounded-full font-semibold">초급 추천</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {TRACE_OPTIONS.map(opt => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTraceMode(opt.id)}
+                  className={`px-3 py-1.5 rounded-lg text-sm border-2 transition-all ${
+                    traceMode === opt.id
+                      ? "border-[#1B4332] bg-[#F0FFF4] text-[#1B4332] font-semibold"
+                      : "border-[#E8E0D0] text-[#4A4A4A] hover:border-[#1B4332]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-[11px] text-[#6B7280] mt-1.5">
+              {TRACE_OPTIONS.find(o => o.id === traceMode)?.desc}
+            </p>
+          </div>
+
           <button onClick={generate} disabled={!namesInput.trim()}
             className="w-full py-3 bg-[#1B4332] text-[#F5F0E8] font-bold rounded-lg hover:bg-[#2D6A4F] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
             이름표 만들기
@@ -188,9 +232,27 @@ export default function NameTagGenerator({ preloadedStudents = [], preloadedLabe
                 <p className="text-xs text-[#9A9A9A] mt-0.5">
                   {entries.length}개 ·
                   {orientation === "portrait" ? " A4 세로 1장 = 1개" : " A4 가로 1장 = 2개"}
+                  {traceMode === "light" && " · ✏️ 따라 쓰기(연하게)"}
+                  {traceMode === "outline" && " · ⬜ 속빈 글자"}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                {/* 빠른 따라 쓰기 모드 전환 */}
+                <div className="flex rounded-lg border border-[#E8E0D0] overflow-hidden">
+                  <button type="button" onClick={() => setTraceMode("normal")}
+                    className={`px-2.5 py-1.5 text-xs font-semibold transition-colors ${traceMode === "normal" ? "bg-[#1B4332] text-white" : "text-[#4A4A4A] hover:bg-[#F5F0E8]"}`}>
+                    일반
+                  </button>
+                  <button type="button" onClick={() => setTraceMode("light")}
+                    className={`px-2.5 py-1.5 text-xs font-semibold transition-colors ${traceMode === "light" ? "bg-[#1B4332] text-white" : "text-[#4A4A4A] hover:bg-[#F5F0E8]"}`}>
+                    ✏️ 연하게
+                  </button>
+                  <button type="button" onClick={() => setTraceMode("outline")}
+                    className={`px-2.5 py-1.5 text-xs font-semibold transition-colors ${traceMode === "outline" ? "bg-[#1B4332] text-white" : "text-[#4A4A4A] hover:bg-[#F5F0E8]"}`}>
+                    ⬜ 속빈
+                  </button>
+                </div>
+
                 <div className="flex rounded-lg border border-[#E8E0D0] overflow-hidden">
                   <button onClick={() => setOrientation("portrait")}
                     className={`px-3 py-1.5 text-xs font-semibold transition-colors ${orientation === "portrait" ? "bg-[#1B4332] text-white" : "text-[#4A4A4A] hover:bg-[#F5F0E8]"}`}>
@@ -204,13 +266,13 @@ export default function NameTagGenerator({ preloadedStudents = [], preloadedLabe
                 {!loggedIn ? (
                   <GateBanner
                     reason="login"
-                    message="인쇄는 로그인해야 사용할 수 있어요"
+                    message="인쇄 및 PDF 저장은 로그인해야 사용할 수 있어요"
                     onLogin={openLogin}
                   />
                 ) : (
-                  <button onClick={() => printEntries(entries, currentFont.css, orientation)}
+                  <button onClick={() => printEntries(entries, currentFont.css, orientation, traceMode)}
                     className="px-4 py-2 bg-[#F2C94C] text-[#1B4332] text-sm font-bold rounded-lg hover:bg-[#EAB800] transition-colors">
-                    🖨️ 전체 인쇄
+                    🖨️ 전체 인쇄 / PDF 저장
                   </button>
                 )}
               </div>
@@ -220,8 +282,9 @@ export default function NameTagGenerator({ preloadedStudents = [], preloadedLabe
               {entries.map(entry => (
                 <ScreenCard key={entry.id} entry={entry} fontCss={currentFont.css}
                   orientation={orientation}
+                  traceMode={traceMode}
                   onReshuffle={(emojiMode === "set" || emojiMode === "random") ? () => reshuffleEmoji(entry.id) : undefined}
-                  onPrint={loggedIn ? () => printEntries([entry], currentFont.css, orientation) : undefined}
+                  onPrint={loggedIn ? () => printEntries([entry], currentFont.css, orientation, traceMode) : undefined}
                 />
               ))}
             </div>
@@ -234,13 +297,41 @@ export default function NameTagGenerator({ preloadedStudents = [], preloadedLabe
 
 type Orientation = "portrait" | "landscape";
 
-function ScreenCard({ entry, fontCss, onReshuffle, onPrint, orientation }: {
-  entry: NameEntry; fontCss: string; onReshuffle?: () => void; onPrint?: () => void; orientation: Orientation;
+function getPreviewTextStyle(traceMode: TraceMode, isFront: boolean): CSSProperties {
+  if (traceMode === "light") {
+    return { color: "#CCCCCC" };
+  }
+  if (traceMode === "outline") {
+    return { color: "transparent", WebkitTextStroke: isFront ? "1.2px #999999" : "1px #999999" };
+  }
+  return { color: isFront ? "#111111" : "#555555" };
+}
+
+function getPrintTextCss(traceMode: TraceMode, isFront: boolean, isPortrait: boolean): string {
+  if (traceMode === "light") {
+    return "color:#CCCCCC;";
+  }
+  if (traceMode === "outline") {
+    const stroke = isPortrait ? (isFront ? "1.8px" : "1.4px") : (isFront ? "1.5px" : "1.2px");
+    return `color:transparent;-webkit-text-stroke:${stroke} #999999;`;
+  }
+  return isFront ? "color:#111111;" : "color:#333333;";
+}
+
+function ScreenCard({ entry, fontCss, onReshuffle, onPrint, orientation, traceMode }: {
+  entry: NameEntry; fontCss: string; onReshuffle?: () => void; onPrint?: () => void; orientation: Orientation; traceMode: TraceMode;
 }) {
+  const frontTextStyle = getPreviewTextStyle(traceMode, true);
+  const backTextStyle = getPreviewTextStyle(traceMode, false);
+
   return (
     <div className="border border-[#E8E0D0] rounded-xl overflow-hidden bg-white">
       <div className="flex items-center justify-between px-4 py-2 border-b border-[#E8E0D0] bg-[#FAFAFA]">
-        <span className="text-xs font-semibold text-[#9A9A9A]">이름표 · {entry.name}</span>
+        <span className="text-xs font-semibold text-[#9A9A9A]">
+          이름표 · {entry.name}
+          {traceMode === "light" && <span className="ml-1.5 text-[10px] text-[#2D6A4F] font-normal">(따라 쓰기)</span>}
+          {traceMode === "outline" && <span className="ml-1.5 text-[10px] text-[#2D6A4F] font-normal">(속빈 글자)</span>}
+        </span>
         <div className="flex items-center gap-2">
           {onReshuffle && (
             <button onClick={onReshuffle} className="text-xs text-[#2D6A4F] underline underline-offset-2">이모지 바꾸기</button>
@@ -259,12 +350,12 @@ function ScreenCard({ entry, fontCss, onReshuffle, onPrint, orientation }: {
           <div className="flex items-center justify-center bg-white w-52 h-20" style={{ transform: "rotate(180deg)" }}>
             <div className="flex flex-col items-center gap-0.5">
               {entry.emoji && <span style={{ fontSize: 16 }}>{entry.emoji}</span>}
-              <span style={{ fontSize: 20, fontWeight: 900, color: "#111" }}>{entry.name}</span>
+              <span style={{ fontSize: 20, fontWeight: 900, ...frontTextStyle }}>{entry.name}</span>
             </div>
           </div>
           <div className="flex items-center gap-1 w-52"><div className="flex-1 border-t border-dashed border-gray-300"/><span className="text-[8px] text-gray-300">위쪽 접기</span></div>
           <div className="flex items-center justify-center bg-[#FAFAFA] w-52 h-20">
-            <span style={{ fontSize: 18, fontWeight: 700, color: "#555" }}>{entry.name}</span>
+            <span style={{ fontSize: 18, fontWeight: 700, ...backTextStyle }}>{entry.name}</span>
           </div>
           <div className="flex items-center gap-1 w-52"><div className="flex-1 border-t border-dashed border-gray-300"/><span className="text-[8px] text-gray-300">아래 접기</span></div>
           <div className="flex items-center justify-center bg-[#F5F5F5] w-52 h-6">
@@ -277,7 +368,7 @@ function ScreenCard({ entry, fontCss, onReshuffle, onPrint, orientation }: {
           <div className="flex items-center justify-center bg-white flex-shrink-0 h-20 w-36" style={{ transform: "rotate(180deg)" }}>
             <div className="flex flex-col items-center gap-0.5">
               {entry.emoji && <span style={{ fontSize: 14 }}>{entry.emoji}</span>}
-              <span style={{ fontSize: 18, fontWeight: 900, color: "#111" }}>{entry.name}</span>
+              <span style={{ fontSize: 18, fontWeight: 900, ...frontTextStyle }}>{entry.name}</span>
             </div>
           </div>
           <div className="flex flex-col h-20 items-center justify-center flex-shrink-0 w-5">
@@ -285,7 +376,7 @@ function ScreenCard({ entry, fontCss, onReshuffle, onPrint, orientation }: {
             <span className="text-[7px] text-gray-300" style={{ writingMode: "vertical-rl" }}>위쪽</span>
           </div>
           <div className="flex items-center justify-center bg-[#FAFAFA] flex-shrink-0 h-20 w-36">
-            <span style={{ fontSize: 16, fontWeight: 700, color: "#555" }}>{entry.name}</span>
+            <span style={{ fontSize: 16, fontWeight: 700, ...backTextStyle }}>{entry.name}</span>
           </div>
           <div className="flex flex-col h-20 items-center justify-center flex-shrink-0 w-5">
             <div className="h-full border-l border-dashed border-gray-300"/>
@@ -301,24 +392,27 @@ function ScreenCard({ entry, fontCss, onReshuffle, onPrint, orientation }: {
   );
 }
 
-function buildPortraitHTML(entry: NameEntry, fontCss: string): string {
+function buildPortraitHTML(entry: NameEntry, fontCss: string, traceMode: TraceMode): string {
   const emojiBlock = entry.emoji
     ? `<div style="font-size:52px;line-height:1;margin-bottom:8px;">${entry.emoji}</div>` : "";
+  const safeName = escapeHtml(entry.name);
+  const frontCss = getPrintTextCss(traceMode, true, true);
+  const backCss = getPrintTextCss(traceMode, false, true);
   return `
     <div style="width:190mm;page-break-after:always;break-after:page;font-family:${fontCss};">
       <div style="width:190mm;height:120mm;box-sizing:border-box;display:flex;flex-direction:column;
         align-items:center;justify-content:center;gap:10px;transform:rotate(180deg);">
         ${emojiBlock}
-        <div style="font-size:68px;font-weight:900;color:#111;letter-spacing:0.06em;
-          line-height:1.1;text-align:center;word-break:keep-all;">${entry.name}</div>
+        <div style="font-size:68px;font-weight:900;${frontCss}letter-spacing:0.06em;
+          line-height:1.1;text-align:center;word-break:keep-all;">${safeName}</div>
       </div>
       <div style="width:190mm;height:0;border-top:1.5px dashed #AAAAAA;position:relative;">
         <span style="position:absolute;right:0;top:3px;font-size:7px;color:#BBBBBB;">위쪽 접기</span>
       </div>
       <div style="width:190mm;height:120mm;box-sizing:border-box;display:flex;
         align-items:center;justify-content:center;">
-        <div style="font-size:44px;font-weight:700;color:#333;letter-spacing:0.06em;text-align:center;">
-          ${entry.name}</div>
+        <div style="font-size:44px;font-weight:700;${backCss}letter-spacing:0.06em;text-align:center;">
+          ${safeName}</div>
       </div>
       <div style="width:190mm;height:0;border-top:1.5px dashed #AAAAAA;position:relative;">
         <span style="position:absolute;right:0;top:3px;font-size:7px;color:#BBBBBB;">아래 접기</span>
@@ -330,9 +424,12 @@ function buildPortraitHTML(entry: NameEntry, fontCss: string): string {
     </div>`;
 }
 
-function buildLandscapeHTML(entry: NameEntry, fontCss: string): string {
+function buildLandscapeHTML(entry: NameEntry, fontCss: string, traceMode: TraceMode): string {
   const emojiBlock = entry.emoji
     ? `<div style="font-size:40px;line-height:1;margin-bottom:6px;">${entry.emoji}</div>` : "";
+  const safeName = escapeHtml(entry.name);
+  const frontCss = getPrintTextCss(traceMode, true, false);
+  const backCss = getPrintTextCss(traceMode, false, false);
   return `
     <div style="
       display:inline-flex;flex-direction:column;
@@ -344,16 +441,16 @@ function buildLandscapeHTML(entry: NameEntry, fontCss: string): string {
         display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
         transform:rotate(180deg);">
         ${emojiBlock}
-        <div style="font-size:48px;font-weight:900;color:#111;letter-spacing:0.06em;
-          line-height:1.1;text-align:center;word-break:keep-all;">${entry.name}</div>
+        <div style="font-size:48px;font-weight:900;${frontCss}letter-spacing:0.06em;
+          line-height:1.1;text-align:center;word-break:keep-all;">${safeName}</div>
       </div>
       <div style="width:130mm;height:0;border-top:1.5px dashed #AAAAAA;position:relative;">
         <span style="position:absolute;right:0;top:3px;font-size:7px;color:#BBBBBB;">위쪽 접기</span>
       </div>
       <div style="width:130mm;height:80mm;box-sizing:border-box;
         display:flex;align-items:center;justify-content:center;">
-        <div style="font-size:36px;font-weight:700;color:#333;letter-spacing:0.06em;text-align:center;">
-          ${entry.name}</div>
+        <div style="font-size:36px;font-weight:700;${backCss}letter-spacing:0.06em;text-align:center;">
+          ${safeName}</div>
       </div>
       <div style="width:130mm;height:0;border-top:1.5px dashed #AAAAAA;position:relative;">
         <span style="position:absolute;right:0;top:3px;font-size:7px;color:#BBBBBB;">아래 접기</span>
@@ -365,13 +462,13 @@ function buildLandscapeHTML(entry: NameEntry, fontCss: string): string {
     </div>`;
 }
 
-function printEntries(entries: NameEntry[], fontCss: string, orientation: Orientation) {
+function printEntries(entries: NameEntry[], fontCss: string, orientation: Orientation, traceMode: TraceMode = "normal") {
   if (!entries.length) return;
 
   let bodyHTML = "";
 
   if (orientation === "portrait") {
-    bodyHTML = entries.map(e => buildPortraitHTML(e, fontCss)).join("");
+    bodyHTML = entries.map(e => buildPortraitHTML(e, fontCss, traceMode)).join("");
   } else {
     const pages: NameEntry[][] = [];
     for (let i = 0; i < entries.length; i += 2) pages.push(entries.slice(i, i + 2));
@@ -382,7 +479,7 @@ function printEntries(entries: NameEntry[], fontCss: string, orientation: Orient
         padding:10mm;
         display:flex;gap:17mm;align-items:flex-start;
       ">
-        ${page.map(e => buildLandscapeHTML(e, fontCss)).join(`
+        ${page.map(e => buildLandscapeHTML(e, fontCss, traceMode)).join(`
           <div style="width:0;height:190mm;border-left:1px dashed #E0E0E0;position:relative;">
             <span style="position:absolute;top:2px;left:3px;font-size:7px;color:#CCCCCC;">점선 자르기</span>
           </div>`)}
